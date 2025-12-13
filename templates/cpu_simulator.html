@@ -1,0 +1,30 @@
+<!-- templates/cpu_simulator.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CPU Simulator</title>
+</head>
+<body>
+    <h1>CPU & Thread Scheduling Simulator</h1>
+    <p>Input processes below and run simulation:</p>
+    
+    <div id="input-area">
+        <p>Input form goes here.</p> 
+    </div>
+
+    <select id="algorithm-select">
+        <option value="fcfs">FCFS</option>
+        <option value="rr">Round Robin</option>
+    </select>
+
+    <button onclick="runSimulation()">Run Simulation</button>
+
+    <div id="results-area">
+        <h2>Results:</h2>
+        <p>Avg Wait Time: <span id="avg-wait">0</span></p>
+    </div>
+    
+    <!-- We will link static JS files in Phase 3 -->
+</body>
+</html>
