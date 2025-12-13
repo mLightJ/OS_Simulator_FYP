@@ -4,27 +4,85 @@
 <head>
     <meta charset="UTF-8">
     <title>CPU Simulator</title>
+
+    <!-- Third-party libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Chart container styling -->
+    <style>
+        .chart-container {
+            width: 800px;
+            height: 400px;
+            margin-top: 20px;
+        }
+    </style>
 </head>
+
 <body>
     <h1>CPU & Thread Scheduling Simulator</h1>
     <p>Input processes below and run simulation:</p>
-    
+
+    <!-- Input Form Placeholder -->
     <div id="input-area">
-        <p>Input form goes here.</p> 
+        <p>Input form goes here (using hardcoded data for now).</p>
     </div>
 
-    <select id="algorithm-select">
+    <h3>Select Scheduling Algorithm</h3>
+
+    <!-- 🔹 NEW CHECKBOX (fix for JS error) -->
+    <label>
+        <input type="checkbox" id="use-custom-code" onchange="toggleAlgorithmSelection()">
+        Use Custom Scheduling Code
+    </label>
+
+    <!-- 🔹 Custom code area (hidden by default) -->
+    <div id="custom-code-area" style="display:none; margin-top:10px;">
+        <p>Define your Python function below. Name it exactly <b>custom_cpu_scheduler</b>:</p>
+        <textarea id="custom-code-input" rows="10" cols="60">
+# Example: Simple custom scheduler
+def custom_cpu_scheduler(ready_queue, running_process, current_time, quantum):
+    if running_process is not None:
+        return running_process
+    else:
+        if ready_queue:
+            return ready_queue[0]
+        return None
+        </textarea>
+    </div>
+
+    <!-- 🔹 Standard algorithm dropdown -->
+    <select id="algorithm-select" style="margin-top:10px;">
         <option value="fcfs">FCFS</option>
         <option value="rr">Round Robin</option>
+        <option value="sjf">SJF (Non-Preemptive)</option>
+        <option value="srtf">SRTF (Preemptive SJF)</option>
+        <option value="priority">Priority</option>
     </select>
+
+    <br><br>
 
     <button onclick="runSimulation()">Run Simulation</button>
 
-    <div id="results-area">
-        <h2>Results:</h2>
-        <p>Avg Wait Time: <span id="avg-wait">0</span></p>
+    <!-- Results Area -->
+    <div id="results-area" style="display:none;">
+        <h2>Simulation Results:</h2>
+        <p>Average Waiting Time: <span id="avg-wait">0</span></p>
+        <p>Average Turnaround Time: <span id="avg-turnaround">0</span></p>
+        <canvas id="ganttChart" width="600" height="200"></canvas>
     </div>
-    
-    <!-- We will link static JS files in Phase 3 -->
+
+    <p id="simulation-error" style="color:red;"></p>
+
+
+
+        <div class="chart-container">
+            <canvas id="ganttChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Custom logic -->
+    <script src="{{ url_for('static', filename='cpu_logic.js') }}"></script>
+
 </body>
 </html>

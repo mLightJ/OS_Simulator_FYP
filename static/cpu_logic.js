@@ -1,26 +1,47 @@
-// static/cpu_logic.js
+// static/cpu_logic.js  (FULL MERGED VERSION)
 
-// Function triggered when the "Run Simulation" button is clicked
+// -------------------------------------------------------------
+// Toggle between standard algorithm dropdown and custom code box
+// -------------------------------------------------------------
+function toggleAlgorithmSelection() {
+    const useCustom = document.getElementById('use-custom-code').checked;
+    document.getElementById('algorithm-select').style.display = useCustom ? 'none' : 'inline';
+    document.getElementById('custom-code-area').style.display = useCustom ? 'block' : 'none';
+}
+
+
+
+// -------------------------------------------------------------
+// Run CPU simulation (supports default + custom scheduling code)
+// -------------------------------------------------------------
 function runSimulation() {
-    // 1. Collect Input Data from the UI (using our placeholder for now)
+
+    // Hardcoded processes for now
     const processes = [
-        // Hardcoded example data that matches our Python test data
         { id: 'P1', arrival: 0, burst: 5, priority: 0 },
         { id: 'P2', arrival: 1, burst: 3, priority: 0 },
         { id: 'P3', arrival: 2, burst: 4, priority: 0 },
         { id: 'P4', arrival: 3, burst: 2, priority: 0 }
     ];
-    const algorithmSelect = document.getElementById('algorithm-select');
-    const selectedAlgorithm = algorithmSelect.value;
-    // We can add logic here later to get the quantum from a UI input field
 
-    const postData = {
+    const useCustom = document.getElementById('use-custom-code').checked;
+
+    let postData = {
         processes: processes,
-        algorithm: selectedAlgorithm,
-        quantum: 2 // Hardcoded for now
+        quantum: 2
     };
 
-    // 2. Send Data to the Flask Backend via a POST request
+    if (useCustom) {
+        // Using custom CPU scheduling code written by user
+        postData.algorithm = "custom_cpu_scheduler";
+        postData.custom_code = document.getElementById("custom-code-input").value;
+    } else {
+        // Using predefined scheduling algorithm
+        const algorithmSelect = document.getElementById('algorithm-select');
+        postData.algorithm = algorithmSelect.value;
+    }
+
+    // Send to backend
     fetch('/run-cpu-simulation', {
         method: 'POST',
         headers: {
@@ -30,18 +51,29 @@ function runSimulation() {
     })
     .then(response => response.json())
     .then(data => {
-        // 3. Handle the response data and update the UI
-        if (data.error) {
-            alert("Error running simulation: " + data.error);
-            return;
-        }
-        
-        document.getElementById('avg-wait').textContent = data.avg_wait;
-        document.getElementById('results-area').style.display = 'block';
+    if (data.error) {
+        const errorElem = document.getElementById('simulation-error');
+        if (errorElem) errorElem.textContent = data.error;
+        return;
+    }
 
-        // 4. Visualize the Gantt Chart using Chart.js
-        renderGanttChart(data.gantt_data_formatted);
-    })
+    // Clear previous error
+    const errorElem = document.getElementById('simulation-error');
+    if (errorElem) errorElem.textContent = '';
+
+    // Display metrics
+    const avgWaitElem = document.getElementById('avg-wait');
+    const avgTurnElem = document.getElementById('avg-turnaround');
+    const resultsArea = document.getElementById('results-area');
+
+    if (avgWaitElem) avgWaitElem.textContent = data.avg_wait;
+    if (avgTurnElem) avgTurnElem.textContent = data.avg_turnaround;
+    if (resultsArea) resultsArea.style.display = 'block';
+
+    // Render Gantt chart
+    renderGanttChart(data.gantt_data_formatted);
+})
+
     .catch((error) => {
         console.error('Error:', error);
         alert("An error occurred while communicating with the server.");
@@ -49,73 +81,58 @@ function runSimulation() {
 }
 
 
-// Function to draw the Gantt chart using Chart.js
-let ganttChartInstance = null; // Store chart instance to destroy/recreate
 
+// -------------------------------------------------------------
+// Draw the Gantt Chart with Chart.js
+// -------------------------------------------------------------
 function renderGanttChart(ganttData) {
+
+    const data = ganttData.map(item => ({
+        x: [item.start, item.end],   // floating bar
+        y: item.process              // process ID
+    }));
+
+    // Debug output
+    console.log("ChartJS dataset:", data);
+
+    // Destroy existing chart before recreating
+    let existing = Chart.getChart("ganttChart");
+    if (existing) existing.destroy();
+
     const ctx = document.getElementById('ganttChart').getContext('2d');
 
-    // Destroy previous chart instance if it exists
-    if (ganttChartInstance) {
-        ganttChartInstance.destroy();
-    }
-
-    // Chart.js requires data in a specific format for this chart type
-    // We need labels (Process IDs) and data points (start/end times)
-    const processLabels = [...new Set(ganttData.map(item => item.process))];
-    
-    // We use the 'scatter' or 'bar' type in a specific way to mimic a timeline
-    const chartData = {
-        labels: processLabels,
-        datasets: [{
-            label: 'Process Timeline',
-            data: ganttData.map(item => ({
-                x: [item.start, item.end],
-                y: item.process // Map process ID to the Y-axis label
-            })),
-            backgroundColor: 'rgba(54, 162, 235, 0.6)',
-            borderColor: 'rgba(54, 162, 235, 1)',
-            borderWidth: 1,
-            barPercentage: 0.8,
-            categoryPercentage: 0.8
-        }]
-    };
-
-    ganttChartInstance = new Chart(ctx, {
-        type: 'bar', // We use horizontal bars to show duration
-        data: chartData,
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: [...new Set(data.map(d => d.y))],
+            datasets: [{
+                label: "CPU Scheduling Gantt Chart",
+                data: data,
+                backgroundColor: 'rgba(54,162,235,0.6)',
+                borderColor: 'rgba(54,162,235,1)',
+                borderWidth: 1,
+                categoryPercentage: 0.8,
+                barPercentage: 0.9
+            }]
+        },
         options: {
-            indexAxis: 'y', // Makes the bars horizontal
+            indexAxis: 'y',
             scales: {
                 x: {
                     min: 0,
-                    title: {
-                        display: true,
-                        text: 'Time (ms)'
-                    },
-                    stacked: true // Crucial for gantt appearance
+                    title: { display: true, text: "Time (ms)" },
+                    stacked: true
                 },
                 y: {
-                    title: {
-                        display: true,
-                        text: 'Process ID'
-                    },
+                    title: { display: true, text: "Process ID" },
                     stacked: true
                 }
             },
-            responsive: true,
-            maintainAspectRatio: false,
             plugins: {
-                legend: {
-                    display: false
-                },
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            const item = context.raw;
-                            return `Time: ${item.x[0]}ms to ${item.x[1]}ms`;
-                        }
-                    }
+                legend: { display: false },
+                title: {
+                    display: true,
+                    text: "CPU Scheduling Gantt Chart"
                 }
             }
         }
